@@ -106,8 +106,16 @@ jobs:
           # blacktop/tap/ipsw cask is temporarily broken (invalid 'zap' stanza);
           # install the official universal binary directly from the GitHub release.
           mkdir -p "$RUNNER_TEMP/ipsw-bin"
-          curl -fsSL -o "$RUNNER_TEMP/ipsw.tar.gz" \
-            "https://github.com/blacktop/ipsw/releases/download/v3.1.759/ipsw_3.1.759_macOS_universal.tar.gz"
+          IPSW_URL="https://github.com/blacktop/ipsw/releases/download/v3.1.759/ipsw_3.1.759_macOS_universal.tar.gz"
+          for attempt in 1 2 3 4 5; do
+            if curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 \
+                 -o "$RUNNER_TEMP/ipsw.tar.gz" "$IPSW_URL"; then
+              break
+            fi
+            echo "ipsw download attempt $attempt failed, retrying in 10s..."
+            sleep 10
+          done
+          test -s "$RUNNER_TEMP/ipsw.tar.gz" || { echo "ipsw download failed"; exit 1; }
           tar -xzf "$RUNNER_TEMP/ipsw.tar.gz" -C "$RUNNER_TEMP/ipsw-bin" ipsw
           chmod +x "$RUNNER_TEMP/ipsw-bin/ipsw"
           BREW_PREFIX="$(brew --prefix)"
