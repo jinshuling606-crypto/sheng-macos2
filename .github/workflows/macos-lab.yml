@@ -151,10 +151,21 @@ jobs:
           if [ ! -x "$RUSTUP_BIN" ]; then RUSTUP_BIN="$(command -v rustup)"; fi
           "$RUSTUP_BIN" toolchain install 1.98.0 --profile minimal --component rust-src
           "$RUSTUP_BIN" default 1.98.0
-          export PATH="$HOME/.cargo/bin:$PATH"
+          # Locate the real cargo binary and expose it (and its shim dir) to later steps.
+          CARGO_BIN="$("$RUSTUP_BIN" which cargo 2>/dev/null || true)"
+          echo "rustup which cargo => $CARGO_BIN"
+          test -x "$CARGO_BIN" || { echo "cargo binary missing"; exit 1; }
+          CARGO_DIR="$(dirname "$CARGO_BIN")"
+          {
+            echo "$CARGO_DIR"
+            echo "$HOME/.cargo/bin"
+          } >> "$GITHUB_PATH"
+          # The build script falls back to CARGO_HOME/bin/cargo; pin it too.
+          with_cargo_home="$(dirname "$(dirname "$CARGO_DIR")")"
+          echo "CARGO_HOME=$with_cargo_home" >> "$GITHUB_ENV"
+          export PATH="$CARGO_DIR:$PATH"
           echo "cargo: $(command -v cargo)"
           cargo +1.98.0 --version
-          test -f "$HOME/.cargo/bin/cargo" || { echo "cargo shim missing"; exit 1; }
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
       - name: Identify kernel SDK cache
