@@ -151,23 +151,30 @@ jobs:
           if [ ! -x "$RUSTUP_BIN" ]; then RUSTUP_BIN="$(command -v rustup)"; fi
           "$RUSTUP_BIN" toolchain install 1.98.0 --profile minimal --component rust-src
           "$RUSTUP_BIN" default 1.98.0
-          # The build script calls `cargo +1.98.0`, which requires rustup's shim
-          # (not the raw toolchain cargo). Create shims named cargo/rustc that
-          # dispatch through rustup, and expose that dir first on PATH.
-          SHIM_DIR="$RUNNER_TEMP/rustup-shims"
+          # The build script calls `cargo +1.98.0 -Z build-std ...`. A plain
+          # symlink to rustup does NOT forward -Z (rustup eats it). Install real
+          # wrapper shims that strip a leading +toolchain and exec the matching
+          # toolchain binary, so -Z / -Z build-std reach cargo untouched.
+          REAL_CARGO="$("$RUSTUP_BIN" which cargo)"
+          REAL_RUSTC="$("$RUSTUP_BIN" which rustc)"
+          echo "real cargo: $REAL_CARGO"
+          SHIM_DIR="$HOME/.cargo/bin"
           mkdir -p "$SHIM_DIR"
-          for tool in cargo rustc rustdoc; do ln -sf "$RUSTUP_BIN" "$SHIM_DIR/$tool"; done
-          {
-            echo "$SHIM_DIR"
-            echo "$HOME/.cargo/bin"
-          } >> "$GITHUB_PATH"
+          cat > "$SHIM_DIR/cargo" <<SHIM
+#!/bin/sh
+if [ "\${1#+}" != "\$1" ]; then shift; fi
+exec "$REAL_CARGO" "\$@"
+SHIM
+          cat > "$SHIM_DIR/rustc" <<SHIM
+#!/bin/sh
+if [ "\${1#+}" != "\$1" ]; then shift; fi
+exec "$REAL_RUSTC" "\$@"
+SHIM
+          chmod +x "$SHIM_DIR/cargo" "$SHIM_DIR/rustc"
+          echo "$SHIM_DIR" >> "$GITHUB_PATH"
           export PATH="$SHIM_DIR:$PATH"
           echo "cargo: $(command -v cargo)"
           cargo +1.98.0 --version
-          # build-adreno-metal-bridge.py falls back to CARGO_HOME/bin/cargo;
-          # make that path resolve to the rustup shim too.
-          mkdir -p "$HOME/.cargo/bin"
-          ln -sf "$RUSTUP_BIN" "$HOME/.cargo/bin/cargo"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
       - name: Identify kernel SDK cache
