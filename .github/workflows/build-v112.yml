@@ -11,11 +11,7 @@ permissions:
 
 jobs:
   package:
-    strategy:
-      fail-fast: false
-      matrix:
-        lane: [1, 2]
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 360
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -104,7 +100,7 @@ jobs:
       - name: images
         uses: actions/upload-artifact@v4
         with:
-          name: images-macos-16k-12gb-${{ matrix.lane }}
+          name: images-macos-16k-12gb
           retention-days: 7
           if-no-files-found: error
           path: |
@@ -117,7 +113,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: installation-seed-macos-16k-${{ matrix.lane }}
+          name: installation-seed-macos-16k
           retention-days: 7
           if-no-files-found: ignore
           path: |
