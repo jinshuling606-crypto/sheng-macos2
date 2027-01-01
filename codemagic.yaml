@@ -51,11 +51,11 @@ workflows:
           rustup default "$RUST_CHANNEL"
           mkdir -p "$CARGO_HOME/bin"
           for proxy in cargo rustc rustup; do
-            [ -e "$CARGO_HOME/bin/$proxy" ] || cp "$(command -v rustup)" "$CARGO_HOME/bin/$proxy"
+            if [ "$proxy" = rustup ]; then cp "$(command -v rustup)" "$CARGO_HOME/bin/$proxy"; else ln -sf "$(ls -d "$RUSTUP_HOME"/toolchains/*/bin | head -n 1)/$proxy" "$CARGO_HOME/bin/$proxy"; fi
           done
           ls -la "$CARGO_HOME/bin"
           "$CARGO_HOME/bin/cargo" --version
-          "$CARGO_HOME/bin/rustc" --version
+          "$CARGO_HOME/bin/rustc" --version; "$CARGO_HOME/bin/cargo" build --help >/dev/null
       - name: Package
         script: |
           set -e
