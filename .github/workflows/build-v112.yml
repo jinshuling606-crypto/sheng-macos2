@@ -123,3 +123,4 @@ jobs:
           path: |
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/runtime/data.dbr
             UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos/runtime/inputs.json
+# retrigger 2027-01-01
