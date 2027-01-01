@@ -45,9 +45,15 @@ workflows:
           fi
           rustup toolchain install "$RUST_CHANNEL" --profile minimal --component rust-src
           rustup default "$RUST_CHANNEL"
+          ln -sf "$HOME/.cargo/bin/cargo" "$(brew --prefix)/bin/cargo"
+          ln -sf "$HOME/.cargo/bin/rustc" "$(brew --prefix)/bin/rustc"
+          ln -sf "$HOME/.cargo/bin/rustup" "$(brew --prefix)/bin/rustup" || true
+          cargo --version
+          rustc --version
       - name: Package
         script: |
           set -e
+          export PATH="$HOME/.cargo/bin:$(brew --prefix python@3.13)/bin:$(brew --prefix bison)/bin:$PATH"
           cd device
           export UNIXNU_LAB_PASSWORD='password'
           scripts/package.sh --os macos --page-size 16k --ram 12gb \
